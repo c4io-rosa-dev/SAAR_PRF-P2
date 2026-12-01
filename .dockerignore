@@ -1,0 +1,9 @@
+target/
+node_modules/
+dados/
+docs/
+scripts/
+.env
+.git/
+.idea/
+.vscode/
