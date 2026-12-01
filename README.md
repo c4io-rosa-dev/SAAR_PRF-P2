@@ -9,6 +9,10 @@
 
 Aplicação web que importa, trata e analisa **~120 mil acidentes reais em rodovias federais**, a partir dos dados abertos da Polícia Rodoviária Federal, para responder onde, quando e por que os acidentes acontecem.
 
+**[🚀 Acesse a demo online](https://saar-prf-p2.onrender.com/)** · [painel analítico](https://saar-prf-p2.onrender.com/painel.html)
+
+> Hospedada no plano gratuito do Render: se a página demorar, o servidor está acordando (cerca de 1 minuto). A demo usa uma cópia isolada do banco, então fique à vontade para cadastrar, editar, excluir e importar.
+
 ![Painel analítico do SAAR PRF](docs/relatorio/img/02b-painel-topo.png)
 
 ## Destaques
