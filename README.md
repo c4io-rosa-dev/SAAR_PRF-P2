@@ -1,53 +1,40 @@
 # SAAR PRF — Sistema de Análise de Acidentes Rodoviários
 
-Aplicação web para importar, consultar, alterar, excluir, filtrar e visualizar os acidentes em rodovias federais publicados pela Polícia Rodoviária Federal.
+[![CI](https://github.com/c4io-rosa-dev/SAAR_PRF-P2/actions/workflows/ci.yml/badge.svg)](https://github.com/c4io-rosa-dev/SAAR_PRF-P2/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
-Projeto 03 · Programação Avançada Orientada a Objetos · FATEC Ipiranga · Grupo 02
+Aplicação web que importa, trata e analisa **~120 mil acidentes reais em rodovias federais**, a partir dos dados abertos da Polícia Rodoviária Federal, para responder onde, quando e por que os acidentes acontecem.
 
-## Fonte dos dados
+![Painel analítico do SAAR PRF](docs/relatorio/img/02b-painel-topo.png)
 
-- Portal de Dados Abertos da PRF: https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf
-- Conjuntos: "Acidentes — Agrupados por ocorrência" 2025 e 2026 (`datatran2025.zip`, `datatran2026.zip`)
-- Dicionário: https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dicionario-acidentes
-- Licença: CC BY-ND 3.0 · Acesso em 25/10/2026
+## Destaques
 
-Os arquivos oficiais não são versionados. Baixe os ZIPs, extraia os CSVs em `dados/brutos/` e gere amostra e carga com:
+- **Dados reais, não fictícios:** 119.965 ocorrências de 2025 e 2026 (datatran da PRF), num PostgreSQL serverless no Neon.
+- **Importação de CSV robusta:** valida a estrutura do arquivo, normaliza cada linha, rejeita registros inválidos informando o motivo e **não duplica na reimportação**.
+- **Desempenho:** 71.924 linhas importadas em 13,2 s, usando inserção em lote do Hibernate e `reWriteBatchedInserts`.
+- **Painel analítico:** indicadores, evolução mensal, top 10 causas e filtros combináveis por UF, classificação e período.
+- **API REST completa** com status HTTP corretos (200/201/204/400/404) e erros de validação legíveis.
+- **62 testes automatizados** (controller, service, validação e conversão do CSV) rodando no GitHub Actions.
 
-```bash
-python scripts/gerar_amostra.py
-```
+## Telas
 
-| Arquivo gerado | Conteúdo |
+| Página inicial | Importação com relatório de rejeições |
 |---|---|
-| `dados/amostra/amostra_demo_prf.csv` | 1.014 linhas reais (amostra estratificada por ano e UF + linhas com problemas reais), importada ao vivo na apresentação |
-| `dados/carga/datatran2025_carga.csv` / `datatran2026_carga.csv` | arquivos oficiais menos as linhas da amostra (carga prévia) |
-| `dados/testes/invalido_*.csv` | arquivos com erro estrutural, para demonstrar a importação inválida |
+| ![Página inicial](docs/relatorio/img/01-pagina-inicial.png) | ![Importação de CSV](docs/relatorio/img/12-importacao-valida.png) |
 
-## Requisitos
+## Stack
 
-- Java 21 (o Maven vem embutido via `mvnw`)
-- Banco PostgreSQL no Neon
-- Node.js apenas para editar o TypeScript (o JS compilado já está em `src/main/resources/static/js`)
-
-## Configuração
-
-1. Copie `.env.example` para `.env`.
-2. Preencha com os dados do Neon (Dashboard › Connect › Java):
-   - `DB_URL` — `jdbc:postgresql://<host>/neondb?sslmode=require&reWriteBatchedInserts=true` (use o host **direto**, sem `-pooler`: o Spring já tem pool próprio e o Hibernate cria o schema)
-   - `DB_USERNAME` e `DB_PASSWORD`
-
-O `.env` está no `.gitignore` e nunca deve ser enviado ao GitHub. O `application.properties` só lê as variáveis.
-
-## Execução
-
-```bash
-./mvnw spring-boot:run
-```
-
-Acesse http://localhost:8080 (página inicial) ou http://localhost:8080/painel.html (painel analítico). A tabela `acidente` é criada automaticamente na primeira execução.
-
-- Testes: `./mvnw test`
-- Front-end: `npm install` e `npm run build` (ou `npm run watch`)
+| Camada | Tecnologias |
+|---|---|
+| Back-end | Java 21, Spring Boot 4 (Web MVC, Data JPA, Bean Validation), Apache Commons CSV |
+| Banco | PostgreSQL 18 no Neon (sa-east-1) |
+| Front-end | HTML, CSS puro e TypeScript (sem framework), Chart.js |
+| Testes | JUnit 5, Mockito, MockMvc |
+| Design | Protótipo no Google Stitch, tema escuro com fontes locais |
 
 ## Arquitetura
 
@@ -58,9 +45,50 @@ Acesse http://localhost:8080 (página inicial) ou http://localhost:8080/painel.h
 | Service | `service` | `AcidenteService` (CRUD, filtro, estatísticas), `ImportacaoService` e `ConversorLinhaCsv` (importação e tratamento) |
 | Controller | `controller` | `AcidenteController` (endpoints REST com `ResponseEntity`) |
 | Erros | `exception` | `TratadorErros` converte erros de validação e importação em HTTP 400 legível |
-| View | `static/` | `index.html` (página inicial), `painel.html` (painel com CRUD, filtros, importação e gráficos), `css/style.css`, `js/` (compilado de `src/main/frontend/ts`), `fonts/` e `img/` |
+| View | `static/` | `index.html` (página inicial), `painel.html` (painel com CRUD, filtros, importação e gráficos), `css/`, `js/` (compilado de `src/main/frontend/ts`) |
 
-## Endpoints
+## Regras de importação
+
+- **Erro estrutural bloqueia a importação inteira** (HTTP 400): arquivo vazio, extensão diferente de `.csv`, separador diferente de `;`, cabeçalho ausente ou incompleto, UTF-8 com BOM, CSV malformado.
+- **Linha inválida é rejeitada e contabilizada com o motivo**, sem interromper as demais: id PRF inválido (ex.: `8e+05`), classificação ausente (`NA`), rodovia não identificada (`br = 0`), formatos ou valores fora do domínio.
+- **Normalização:** espaços extras, maiúsculas em UF e município, vírgula decimal, datas em `aaaa-mm-dd` ou `dd/mm/aaaa`.
+- **Reimportação idempotente:** o `id` original da PRF é gravado em `idPrf` (único), e registros repetidos são contados como "duplicados".
+
+Medições com o Neon (sa-east-1): carga de 2025 (71.924 linhas) em 13,2 s, carga de 2026 (48.303 linhas) em 8,5 s e amostra (1.014 linhas) em 0,9 s.
+
+## Como executar
+
+**Requisitos:** Java 21 (o Maven vem embutido via `mvnw`) e um banco PostgreSQL (usamos o [Neon](https://neon.tech), que tem plano gratuito). Node.js só é necessário para editar o TypeScript, porque o JS compilado já está versionado.
+
+1. Copie `.env.example` para `.env` e preencha com os dados do Neon (Dashboard › Connect › Java):
+   - `DB_URL` — `jdbc:postgresql://<host>/neondb?sslmode=require&reWriteBatchedInserts=true` (use o host **direto**, sem `-pooler`: o Spring já tem pool próprio)
+   - `DB_USERNAME` e `DB_PASSWORD`
+2. Rode a aplicação:
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+3. Acesse http://localhost:8080 (página inicial) ou http://localhost:8080/painel.html (painel). A tabela `acidente` é criada automaticamente.
+
+- Testes: `./mvnw test`
+- Front-end: `npm install` e `npm run build` (ou `npm run watch`)
+
+### Dados
+
+Os arquivos oficiais não são versionados. Baixe os ZIPs no portal da PRF, extraia os CSVs em `dados/brutos/` e gere a amostra e a carga com:
+
+```bash
+python scripts/gerar_amostra.py
+```
+
+| Arquivo gerado | Conteúdo |
+|---|---|
+| `dados/amostra/amostra_demo_prf.csv` | 1.014 linhas reais (amostra estratificada por ano e UF + linhas com problemas reais), para demonstrar a importação ao vivo |
+| `dados/carga/datatran2025_carga.csv` / `datatran2026_carga.csv` | arquivos oficiais menos as linhas da amostra (carga prévia) |
+| `dados/testes/invalido_*.csv` | arquivos com erro estrutural, para demonstrar a importação inválida |
+
+## API
 
 | Método | Endpoint | Finalidade | Status |
 |---|---|---|---|
@@ -73,9 +101,14 @@ Acesse http://localhost:8080 (página inicial) ou http://localhost:8080/painel.h
 | GET | `/api/acidentes/filtro?uf=&classificacao=&dataInicio=&dataFim=` | Filtrar (critérios combináveis) | 200 |
 | GET | `/api/acidentes/estatisticas/causas?(filtros)` | Top 10 causas | 200 |
 | GET | `/api/acidentes/estatisticas/mensal?(filtros)` | Total por ano e mês | 200 |
-| GET | `/api/acidentes/estatisticas/resumo?(filtros)` | Indicadores dos cards: total, óbitos, feridos, período e rodovia mais crítica | 200 |
+| GET | `/api/acidentes/estatisticas/resumo?(filtros)` | Indicadores: total, óbitos, feridos, período e rodovia mais crítica | 200 |
 
-Exemplo de cadastro (`POST /api/acidentes`):
+A coleção [`docs/insomnia/saar-prf-insomnia.json`](docs/insomnia/saar-prf-insomnia.json) tem 17 requisições cobrindo todos os endpoints e status. Depois do cadastro, copie o `id` retornado para a variável `id_teste` do ambiente.
+
+<details>
+<summary>Exemplos de requisição e resposta</summary>
+
+Cadastro (`POST /api/acidentes`):
 
 ```json
 {
@@ -103,31 +136,27 @@ Resultado de importação (200):
 }
 ```
 
-## Regras de importação
+</details>
 
-- Erro estrutural bloqueia a importação inteira (HTTP 400): arquivo vazio, extensão diferente de `.csv`, separador diferente de `;`, cabeçalho ausente ou incompleto, codificação UTF-8 com BOM, CSV malformado.
-- Linha inválida é rejeitada e contabilizada com o motivo, sem interromper as demais: id PRF inválido (ex.: `8e+05`), classificação ausente (`NA`), rodovia não identificada (`br = 0`), formatos ou valores fora do domínio.
-- Normalização: espaços extras, maiúsculas em UF e município, vírgula decimal, data em `aaaa-mm-dd` ou `dd/mm/aaaa`.
-- Reimportação não duplica: o `id` original da PRF é gravado em `idPrf` (único); registros repetidos são contados como "duplicados".
+## Fonte dos dados
 
-Medições com o Neon (região sa-east-1): carga de 2025 (71.924 linhas) em 13,2 s; carga de 2026 (48.303 linhas) em 8,5 s; amostra (1.014 linhas) em 0,9 s.
+- Portal de Dados Abertos da PRF: https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dados-abertos-da-prf
+- Conjuntos: "Acidentes — Agrupados por ocorrência" 2025 e 2026 (`datatran2025.zip`, `datatran2026.zip`)
+- Dicionário: https://www.gov.br/prf/pt-br/acesso-a-informacao/dados-abertos/dicionario-acidentes
+- Licença dos dados: CC BY-ND 3.0 · Acesso em 25/10/2026
 
-## Testes no Insomnia
+## Contexto acadêmico
 
-A coleção `docs/insomnia/saar-prf-insomnia.json` tem 17 requisições (todos os endpoints, com os status 200, 201, 204, 400 e 404). Importe no Insomnia e, depois do cadastro, copie o `id` retornado para a variável `id_teste` do ambiente.
+Projeto da disciplina Programação Avançada Orientada a Objetos · FATEC Ipiranga · Grupo 02, 2026.
 
-## Relatório técnico
+O relatório técnico é gerado a partir de `docs/relatorio/relatorio.html`, com as capturas em `docs/relatorio/img/`. O comando `python docs/relatorio/gerar_pdf.py` cita o commit atual (HEAD) e gera `docs/relatorio/Relatorio_Tecnico_SAAR_PRF_Grupo02.pdf` com o Edge ou o Chrome.
 
-O relatório é gerado a partir de `docs/relatorio/relatorio.html`, com as capturas em `docs/relatorio/img/`. Depois do último commit, rode:
-
-```bash
-python docs/relatorio/gerar_pdf.py
-```
-
-O script cita o commit atual (HEAD) e gera `docs/relatorio/Relatorio_Tecnico_SAAR_PRF_Grupo02.pdf` com o Edge ou o Chrome.
-
-## Integrantes
+## Autores
 
 - Caio Rosa
 - Guilherme Dino
 - Samuel Goes
+
+## Licença
+
+Código sob a licença [MIT](LICENSE). Os dados são da PRF, sob CC BY-ND 3.0.

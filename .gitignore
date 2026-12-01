@@ -14,3 +14,6 @@ dados/amostra/
 # relatório: PDF gerado e arquivo temporário
 docs/relatorio/*.pdf
 docs/relatorio/_render.html
+
+# planos e specs de apoio (locais)
+docs/superpowers/
